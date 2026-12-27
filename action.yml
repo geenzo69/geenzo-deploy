@@ -1,0 +1,35 @@
+name: Build image
+description: Build hehe
+
+inputs:
+  image:
+    description: Custom image name
+    default: ghcr.io/${{ github.repository }}
+    required: false
+  github-token:
+    description: Github token to login to GHCR
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: img
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: echo "name=${IMAGE,,}" >> "$GITHUB_OUTPUT"
+    - name: Login to GitHub Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.token }}
+    - name: Build and push
+      uses: iloveitaly/github-action-railpack@master
+      with:
+        context: ${{ inputs.context }}
+        tags: |
+          ${{ steps.img.outputs.name }}:${{ github.sha }}
+          ${{ steps.img.outputs.name }}:latest
+        push: true
+        cache: true
+        cache_tag: $${{ steps.img.outputs.name }}:buildcache
